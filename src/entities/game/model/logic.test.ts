@@ -46,6 +46,32 @@ describe('game business logic', () => {
     });
   });
 
+  it('reconciles stock and cash across a purchase followed by a sale', () => {
+    const state = freshState();
+    const { say } = makeSay();
+    buy(state, say, 0, 0, 10);
+    vi.spyOn(Math, 'random')
+      .mockReturnValueOnce(0)
+      .mockReturnValueOnce(0)
+      .mockReturnValueOnce(0.5);
+
+    visit(state, () => undefined);
+
+    const waterOperations = state.ops.filter(operation => operation.g === 0);
+    expect(state.stores[0].q[0]).toBe(9);
+    expect(state.cash).toBe(2840);
+    expect(waterOperations.reduce((quantity, operation) => quantity + operation.dq, 0)).toBe(9);
+    expect(waterOperations.reduce((balance, operation) => balance + operation.sum, 0)).toBe(-160);
+    expect(state.ops.reduce((balance, operation) => balance + operation.sum, 0)).toBe(2840);
+    expect(state.ops.at(-1)).toMatchObject({
+      t: 'sale',
+      dq: -1,
+      sum: 40,
+      q: 10,
+      c: 2840,
+    });
+  });
+
   it('rejects an unaffordable purchase without changing stock or cash', () => {
     const state = freshState();
     const { messages, say } = makeSay();
